@@ -1,10 +1,16 @@
 
-.PHONY: all test clean
+CC := gcc
+CFLAGS := -Wall -Wextra -O2
+TARGET := test_all
 
-all: test
+SOURCES := main.c test.c hold.c stress.c
 
-test: test.c
-	gcc -Wall -Wextra -O2 test.c -o test -pthread
+.PHONY: all clean
+
+all: $(TARGET)
+
+$(TARGET): $(SOURCES)
+	$(CC) $(CFLAGS) $(SOURCES) -o $(TARGET) -pthread
 
 clean:
-	rm -f test
+	rm -f $(TARGET)

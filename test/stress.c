@@ -151,7 +151,7 @@ static void *reader_thread(void *arg)
     return NULL;
 }
 
-int main(void)
+int run_stress_test(void)
 {
     pthread_t writers[NUM_THREADS];
     pthread_t readers[NUM_THREADS];

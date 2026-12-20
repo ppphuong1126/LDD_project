@@ -84,7 +84,7 @@ void *signal_reader(void *arg)
 
     return NULL;
 }
-int main(void)
+int run_functional_tests(void)
 {
     int fd0, fd1, fd;
     char buf[100] = {0};
@@ -510,48 +510,71 @@ if (fd < 0) {
 
     close(fd);
 }
-    printf("\nTC11: Signal interruption\n");
+printf("\nTC11: Signal interruption\n");
 
-    struct sigaction sa;
-    memset(&sa, 0, sizeof(sa));
-    sa.sa_handler = signal_handler;
-    sigemptyset(&sa.sa_mask);
-    sigaction(SIGUSR1, &sa, NULL);
+struct sigaction sa;
+memset(&sa, 0, sizeof(sa));
+sa.sa_handler = signal_handler;
+sigemptyset(&sa.sa_mask);
+sigaction(SIGUSR1, &sa, NULL);
 
-    struct signal_data signal_args;
-    pthread_t signal_thread;
+struct signal_data signal_args;
+pthread_t signal_thread;
 
-    int writer_fd = open("/dev/sbpipe0", O_WRONLY);
-    int reader_fd = open("/dev/sbpipe0", O_RDONLY);
+int writer_fd = open("/dev/sbpipe0", O_WRONLY);
+int reader_fd = open("/dev/sbpipe0", O_RDONLY);
 
-    if (writer_fd < 0 || reader_fd < 0) {
-        perror("open");
+if (writer_fd < 0 || reader_fd < 0) {
+    perror("open");
+    fail++;
+} else {
+    signal_args.fd = reader_fd;
+    signal_args.n = 0;
+    signal_args.err = 0;
+
+    if (pthread_create(&signal_thread, NULL,
+                       signal_reader, &signal_args) != 0) {
+        printf("FAIL: create reader thread\n");
         fail++;
     } else {
-        signal_args.fd = reader_fd;
-        signal_args.n = 0;
-        signal_args.err = 0;
+        sleep(1);
 
-        if (pthread_create(&signal_thread, NULL,
-                        signal_reader, &signal_args) != 0) {
-            printf("FAIL: create reader thread\n");
+        int kill_ret = pthread_kill(signal_thread, SIGUSR1);
+
+        if (kill_ret != 0) {
+            printf("FAIL: pthread_kill error: %d\n", kill_ret);
             fail++;
         } else {
-            sleep(1);
-            pthread_kill(signal_thread, SIGUSR1);
-            pthread_join(signal_thread, NULL);
+            struct timespec ts;
 
-            if (signal_args.n == -1 && signal_args.err == EINTR)
+            clock_gettime(CLOCK_REALTIME, &ts);
+            ts.tv_sec += 3;
+
+            int ret = pthread_timedjoin_np(signal_thread, NULL, &ts);
+
+            if (ret == ETIMEDOUT) {
+                printf("FAIL: read was not interrupted by signal\n");
+                fail++;
+                printf("TC11 stopped: reader thread is still blocked\n");
+                close(reader_fd);
+                close(writer_fd);
+                return fail;
+            } else if (ret != 0) {
+                printf("FAIL: pthread_timedjoin_np error: %d\n", ret);
+                fail++;
+            } else if (signal_args.n == -1 &&
+                       signal_args.err == EINTR) {
                 printf("PASS: blocked read interrupted by signal\n");
-            else {
+            } else {
                 printf("FAIL: signal interruption\n");
                 fail++;
             }
         }
-
-        close(reader_fd);
-        close(writer_fd);
     }
+
+    close(reader_fd);
+    close(writer_fd);
+}
     close(fd0);
     close(fd1);
 

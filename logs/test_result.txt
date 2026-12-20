@@ -1,3 +1,4 @@
+TEST 1: FUNCTIONAL
 TC01: Independent devices
 PASS: sbpipe0 independent
 PASS: sbpipe1 independent
@@ -40,13 +41,21 @@ TC09: lseek
 PASS: lseek returns ESPIPE
 
 Result: PASS (0 failures)
+
+TEST 2: HOLD
 Device is open. Press Enter to close.
+
 Device closed.
+
+TEST 3: STRESS
 TC13: Stress test
 Starting 4 readers and 4 writers for at least 60 seconds...
-Duration: 60.04 seconds
+Duration: 60.03 seconds
 Writers: 4
 Readers: 4
-Total written: 8381537
-Total verified: 8381537
+Total written: 4928718
+Total verified: 4928718
 PASS: stress test
+
+FINAL RESULT
+ALL TESTS PASSED

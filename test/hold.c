@@ -2,7 +2,7 @@
 #include <fcntl.h>
 #include <unistd.h>
 
-int main(void)
+int run_hold_test(void)
 {
     int fd = open("/dev/sbpipe0", O_RDWR);
 
