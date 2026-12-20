@@ -1,0 +1,52 @@
+TC01: Independent devices
+PASS: sbpipe0 independent
+PASS: sbpipe1 independent
+
+TC02: FIFO order
+PASS: FIFO order
+
+TC03: O_NONBLOCK
+PASS: read empty buffer returns EAGAIN
+PASS: write full buffer returns EAGAIN
+
+TC04: Blocking read
+PASS: blocked reader wakes up and receives data
+
+TC05: Blocking write
+PASS: blocked writer wakes up
+PASS: writer data is correct
+
+TC06: Invalid user pointer
+PASS: write invalid pointer returns EFAULT
+PASS: invalid write does not modify buffer
+PASS: read invalid pointer returns EFAULT
+PASS: invalid read does not consume buffer data
+
+TC07: Poll
+PASS: empty buffer is writable
+PASS: buffer with data is readable
+PASS: full buffer is not writable
+
+TC10: Atomic write
+PASS: concurrent writes are atomic
+
+TC11: Signal interruption
+PASS: blocked read interrupted by signal
+
+TC08: EOF
+PASS: read returns EOF without writers
+
+TC09: lseek
+PASS: lseek returns ESPIPE
+
+Result: PASS (0 failures)
+Device is open. Press Enter to close.
+Device closed.
+TC13: Stress test
+Starting 4 readers and 4 writers for at least 60 seconds...
+Duration: 60.04 seconds
+Writers: 4
+Readers: 4
+Total written: 8381537
+Total verified: 8381537
+PASS: stress test
