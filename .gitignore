@@ -2,8 +2,13 @@
 *.ko
 *.mod
 *.mod.c
-*.cmd
 *.symvers
+*.order
+.*.cmd
 Module.symvers
 modules.order
-.tmp_versions/
+
+test/test_all
+test/logs/
+test/*.log
+test/dmesg_log.txt
