@@ -1,4 +1,5 @@
 
+#define _GNU_SOURCE
 #include <stdio.h>
 #include <fcntl.h>
 #include <unistd.h>
@@ -8,6 +9,7 @@
 #include <pthread.h>
 #include <poll.h>
 #include <signal.h>
+#include <time.h>
 #define NUM_WRITERS 4
 #define RECORD_SIZE 16
 #define RECORDS_PER_WRITER 50
@@ -224,44 +226,57 @@ int main(void)
         }
     }
 
-    printf("\nTC05: Blocking write\n");
+printf("\nTC05: Blocking write\n");
 
-    fd = open("/dev/sbpipe1", O_RDWR);
+fd = open("/dev/sbpipe1", O_RDWR);
 
-    if (fd < 0) {
-        perror("open");
+if (fd < 0) {
+    perror("open");
+    fail++;
+} else {
+    memset(fullbuf, 'A', sizeof(fullbuf));
+
+    if (write(fd, fullbuf, sizeof(fullbuf)) != 4096) {
+        printf("FAIL: fill buffer\n");
         fail++;
     } else {
-        memset(fullbuf, 'A', sizeof(fullbuf));
+        struct writer_data wd = {
+            .fd = fd,
+            .n = -1
+        };
 
-        if (write(fd, fullbuf, sizeof(fullbuf)) != 4096) {
-            printf("FAIL: fill buffer\n");
+        pthread_t wtid;
+
+        if (pthread_create(&wtid, NULL, writer_thread, &wd) != 0) {
+            printf("FAIL: create writer thread\n");
             fail++;
         } else {
-            struct writer_data wd = {
-                .fd = fd,
-                .n = -1
-            };
+            sleep(1);
 
-            pthread_t wtid;
+            n = read(fd, buf, 100);
 
-            if (pthread_create(&wtid, NULL, writer_thread, &wd) != 0) {
-                printf("FAIL: create writer thread\n");
+            if (n != 100) {
+                printf("FAIL: read to free buffer space\n");
                 fail++;
             } else {
-                sleep(1);
+                struct timespec ts;
 
-                n = read(fd, buf, 100);
+                clock_gettime(CLOCK_REALTIME, &ts);
+                ts.tv_sec += 3;
 
-                if (n == 100) {
-                    pthread_join(wtid, NULL);
+                int ret = pthread_timedjoin_np(wtid, NULL, &ts);
 
-                    if (wd.n == 6)
-                        printf("PASS: blocked writer wakes up\n");
-                    else {
-                        printf("FAIL: writer did not write\n");
-                        fail++;
-                    }
+                if (ret == ETIMEDOUT) {
+                    printf("FAIL: blocked writer did not wake up\n");
+                    fail++;
+                    printf("TC05 stopped: writer thread is still blocked\n");
+                    close(fd);
+                    return fail;
+                } else if (ret != 0) {
+                    printf("FAIL: pthread_timedjoin_np error: %d\n", ret);
+                    fail++;
+                } else if (wd.n == 6) {
+                    printf("PASS: blocked writer wakes up\n");
 
                     n = read(fd, clean, 3996);
 
@@ -272,25 +287,24 @@ int main(void)
                         memset(buf, 0, sizeof(buf));
                         n = read(fd, buf, 6);
 
-                        if (n == 6 && memcmp(buf, "WAKEUP", 6) == 0)
+                        if (n == 6 && memcmp(buf, "WAKEUP", 6) == 0) {
                             printf("PASS: writer data is correct\n");
-                        else {
+                        } else {
                             printf("FAIL: writer data\n");
                             fail++;
                         }
                     }
                 } else {
-                    printf("FAIL: read to free buffer space\n");
+                    printf("FAIL: writer did not write\n");
                     fail++;
-                    pthread_cancel(wtid);
-                    pthread_join(wtid, NULL);
                 }
             }
         }
-
-        close(fd);
     }
-        printf("\nTC06: Invalid user pointer\n");
+
+    close(fd);
+}
+    printf("\nTC06: Invalid user pointer\n");
 
     errno = 0;
     n = write(fd1, NULL, 6);
