@@ -22,14 +22,8 @@ endterm/
 └── .gitignore
 ```
 
-## 3. Yêu cầu môi trường
 
-- Linux hoặc Ubuntu chạy trong WSL/VM.
-- GCC và Make.
-- Linux kernel headers tương ứng với kernel đang chạy.
-- Quyền sudo để nạp và gỡ kernel module.
-
-## 4. Biên dịch driver
+## 3. Biên dịch driver
 
 Di chuyển đến thư mục driver:
 
@@ -42,7 +36,7 @@ Sau khi biên dịch thành công, file module `simplebuf.ko` được tạo ra.
 
 Lưu ý: Module phải được biên dịch với kernel headers tương ứng với kernel đích.
 
-## 5. Nạp driver
+## 4. Nạp driver
 
 Nạp module:
 
@@ -68,7 +62,7 @@ Kiểm tra thông báo kernel:
 dmesg | tail -n 30
 ```
 
-## 6. Biên dịch chương trình kiểm thử
+## 5. Biên dịch chương trình kiểm thử
 
 Di chuyển đến thư mục test:
 
@@ -79,7 +73,7 @@ make
 
 Sau khi biên dịch thành công, chương trình `test_all` được tạo ra.
 
-## 7. Chạy kiểm thử
+## 6. Chạy kiểm thử
 
 Đảm bảo driver đã được nạp trước khi chạy:
 
@@ -95,7 +89,7 @@ sudo ./test_all
 
 Script `run_tests.sh` tự động lưu kết quả chạy vào thư mục `test/logs/`.
 
-## 8. Gỡ driver
+## 7. Gỡ driver
 
 Sau khi hoàn thành kiểm thử:
 
@@ -109,7 +103,7 @@ Kiểm tra:
 lsmod | grep simplebuf
 ```
 
-## 9. Xem log
+## 8. Xem log
 
 Log chương trình kiểm thử được lưu trong:
 
